@@ -1,132 +1,131 @@
-// Tabs
-const tabs = document.querySelectorAll(".tab");
-const panels = document.querySelectorAll(".panel");
+/const RSS_URL = "https://anchor.fm/s/deafe450/podcast/rss";
+const episodeList = document.getElementById("episodeList");
+const episodeStatus = document.getElementById("episodeStatus");
+const audioPlayer = document.getElementById("audioPlayer");
+const nowPlaying = document.getElementById("nowPlaying");
+const playerBar = document.getElementById("playerBar");
+const installBtn = document.getElementById("installBtn");
+const iosBanner = document.getElementById("iosInstallBanner");
+const dismissIosBanner = document.getElementById("dismissIosBanner");
 
-tabs.forEach((tab) => {
-  tab.addEventListener("click", () => {
-    const target = tab.dataset.tab;
-    tabs.forEach((t) => t.classList.toggle("active", t === tab));
-    panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+// Tab switching
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    const panel = document.getElementById(`tab-${target}`);
+    if (panel) panel.classList.add("active");
   });
 });
 
-// Service Worker
+// Register service worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
 
-// Install prompt (Android/Chrome) + iOS Safari helper
+// Install prompt handling
 let deferredPrompt = null;
-const installBtn = document.getElementById("installBtn");
-const iosBanner = document.getElementById("iosInstallBanner");
-const dismissIos = document.getElementById("dismissIosBanner");
-
-const isStandalone =
-  window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-
-const isIosSafari =
-  /iphone|ipad|ipod/i.test(navigator.userAgent) &&
-  /safari/i.test(navigator.userAgent) &&
-  !/crios|fxios/i.test(navigator.userAgent);
-
-if (!isStandalone && isIosSafari && !localStorage.getItem("iosBannerDismissed")) {
-  iosBanner.hidden = false;
-}
-
-dismissIos?.addEventListener("click", () => {
-  iosBanner.hidden = true;
-  localStorage.setItem("iosBannerDismissed", "1");
-});
-
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  if (!isStandalone) installBtn.hidden = false;
+  if (installBtn) installBtn.hidden = false;
 });
 
-installBtn?.addEventListener("click", async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  installBtn.hidden = true;
-});
-
-window.addEventListener("appinstalled", () => {
-  installBtn.hidden = true;
-  iosBanner.hidden = true;
-});
-
-// RSS feed loader
-const rssForm = document.getElementById("rssForm");
-const rssInput = document.getElementById("rssInput");
-const episodeList = document.getElementById("episodeList");
-const episodeStatus = document.getElementById("episodeStatus");
-const playerBar = document.getElementById("playerBar");
-const audioPlayer = document.getElementById("audioPlayer");
-const nowPlaying = document.getElementById("nowPlaying");
-
-const savedFeed = localStorage.getItem("shelterCatsRss");
-if (savedFeed) {
-  rssInput.value = savedFeed;
-  loadEpisodes(savedFeed);
+if (installBtn) {
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
 }
 
-rssForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const feedUrl = rssInput.value.trim();
-  if (!feedUrl) return;
-  localStorage.setItem("shelterCatsRss", feedUrl);
-  loadEpisodes(feedUrl);
-});
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+if (isIos && !isStandalone && iosBanner) {
+  iosBanner.hidden = false;
+}
+if (dismissIosBanner && iosBanner) {
+  dismissIosBanner.addEventListener("click", () => {
+    iosBanner.hidden = true;
+  });
+}
 
-async function loadEpisodes(feedUrl) {
-  episodeStatus.textContent = "Loading episodes...";
+// Load episodes automatically from Anchor/Spotify RSS
+async function loadEpisodes() {
+  if (!episodeStatus || !episodeList) return;
+  episodeStatus.textContent = "Loading latest episodes…";
   episodeList.innerHTML = "";
-  try {
-    const res = await fetch(feedUrl);
-    if (!res.ok) throw new Error("Feed fetch failed");
-    const xmlText = await res.text();
-    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
-    const items = [...doc.querySelectorAll("item")].slice(0, 15);
 
-    if (!items.length) {
-      episodeStatus.textContent = "No episodes found in that RSS feed.";
-      return;
+  const sources = [
+    () => fetch(RSS_URL).then((r) => (r.ok ? r.text() : Promise.reject())),
+    () =>
+      fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(RSS_URL)}`).then((r) =>
+        r.ok ? r.text() : Promise.reject()
+      ),
+  ];
+
+  let xmlText = null;
+  for (const loader of sources) {
+    try {
+      xmlText = await loader();
+      if (xmlText && xmlText.includes("<item>")) break;
+    } catch (_) {}
+  }
+
+  if (!xmlText || !xmlText.includes("<item>")) {
+    episodeStatus.innerHTML = `Couldn't auto-load the feed right now. <a href="https://www.sheltercatspod.com" target="_blank" rel="noopener">Listen on sheltercatspod.com</a>`;
+    return;
+  }
+
+  const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+  const items = Array.from(doc.querySelectorAll("item")).slice(0, 15);
+
+  if (!items.length) {
+    episodeStatus.textContent = "No episodes found in the feed.";
+    return;
+  }
+
+  episodeStatus.textContent = "";
+  items.forEach((item) => {
+    const title = item.querySelector("title")?.textContent?.trim() || "Untitled Episode";
+    const pubDateRaw = item.querySelector("pubDate")?.textContent?.trim() || "";
+    const dateLabel = pubDateRaw
+      ? new Date(pubDateRaw).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+      : "";
+    const audioUrl = item.querySelector("enclosure")?.getAttribute("url") || "";
+    const imgUrl =
+      item.getElementsByTagName("itunes:image")[0]?.getAttribute("href") ||
+      "./593697050_1455207446419977_5212663792237658914_n.JPEG";
+
+    const li = document.createElement("li");
+    li.className = "episode-card";
+    li.innerHTML = `
+      <img src="${imgUrl}" alt="" class="ep-art" loading="lazy" />
+      <div class="ep-info">
+        <div class="ep-title">${title}</div>
+        <div class="ep-date">${dateLabel}</div>
+      </div>
+      ${audioUrl ? `<button type="button" class="play-btn" aria-label="Play ${title}">Play</button>` : ""}
+    `;
+
+    const playBtn = li.querySelector(".play-btn");
+    if (playBtn && audioUrl) {
+      playBtn.addEventListener("click", () => {
+        audioPlayer.src = audioUrl;
+        audioPlayer.play().catch(() => {});
+        nowPlaying.textContent = title;
+        playerBar.hidden = false;
+      });
     }
 
-    episodeStatus.textContent = `Showing ${items.length} recent episodes.`;
-    items.forEach((item) => {
-      const title = item.querySelector("title")?.textContent?.trim() || "Episode";
-      const enclosure = item.querySelector("enclosure")?.getAttribute("url");
-
-      const li = document.createElement("li");
-      li.className = "episode-item";
-
-      const label = document.createElement("span");
-      label.textContent = title;
-      li.appendChild(label);
-
-      if (enclosure) {
-        const playBtn = document.createElement("button");
-        playBtn.type = "button";
-        playBtn.className = "btn";
-        playBtn.textContent = "Play";
-        playBtn.addEventListener("click", () => {
-          audioPlayer.src = enclosure;
-          nowPlaying.textContent = title;
-          playerBar.hidden = false;
-          audioPlayer.play().catch(() => {});
-        });
-        li.appendChild(playBtn);
-      }
-
-      episodeList.appendChild(li);
-    });
-  } catch {
-    episodeStatus.textContent =
-      "Could not read that RSS feed directly in the browser (CORS). Use your host/podcast player link or a CORS-enabled feed proxy.";
-  }
+    episodeList.appendChild(li);
+  });
 }
+
+loadEpisodes();/ Tabs
