@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Shelter Cats Podcast</title>
+    <meta name="theme-color" content="#12161f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Shelter Cats" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="The Shelter Cats Podcast logo" class="logo" />
+        <div>
+          <h1>The Shelter Cats Podcast</h1>
+          <p class="subtitle">Tune in, support rescues, and share cats</p>
+        </div>
+      </div>
+      <button id="installBtn" class="install-btn" hidden>Install App</button>
+    </header>
+
+    <div id="iosInstallBanner" class="ios-banner" hidden>
+      On iPhone/iPad: tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.
+      <button id="dismissIosBanner" type="button" aria-label="Dismiss">×</button>
+    </div>
+
+    <main class="container">
+      <section id="tab-listen" class="panel active" aria-labelledby="nav-listen">
+        <div class="card">
+          <h2>Latest Episodes</h2>
+          <p class="muted">
+            Paste your podcast RSS feed URL below once to load episodes, or open the full site directly.
+          </p>
+          <form id="rssForm" class="rss-form">
+            <input
+              id="rssInput"
+              type="url"
+              placeholder="https://anchor.fm/s/YOUR-ID/podcast/rss"
+              aria-label="Podcast RSS feed URL"
+            />
+            <button type="submit" class="btn">Load Feed</button>
+          </form>
+          <div id="episodeStatus" class="muted small"></div>
+          <ul id="episodeList" class="episode-list"></ul>
+        </div>
+
+        <div id="playerBar" class="player-bar" hidden>
+          <div id="nowPlaying" class="now-playing">Nothing playing</div>
+          <audio id="audioPlayer" controls preload="none"></audio>
+        </div>
+      </section>
+
+      <section id="tab-shop" class="panel" aria-labelledby="nav-shop">
+        <div class="card">
+          <h2>Official Merch & Links</h2>
+          <p>Support the show and rescue partners via the official site.</p>
+          <div class="link-grid">
+            <a class="btn" href="https://www.sheltercatspod.com/" target="_blank" rel="noopener">Open sheltercatspod.com</a>
+            <a class="btn secondary" href="https://podcasts.apple.com/us/podcast/the-shelter-cats-podcast/id1681474158" target="_blank" rel="noopener">Apple Podcasts</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-about" class="panel" aria-labelledby="nav-about">
+        <div class="card">
+          <h2>About the Show</h2>
+          <p>
+            Hosted by Dan “The Cat Man” Trachtenberg and Michelle “The Meow Maven” Nielsen,
+            with editing by Jacob Haley.
+          </p>
+          <p class="muted">
+            Contact: <a href="mailto:sheltercatspodcast@gmail.com">sheltercatspodcast@gmail.com</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="tab-photos" class="panel" aria-labelledby="nav-photos">
+        <div class="card">
+          <h2>Community Photos</h2>
+          <p>Browse listener submissions and visit the website’s photo pages directly.</p>
+          <div class="link-grid">
+            <a class="btn" href="https://www.sheltercatspod.com/about" target="_blank" rel="noopener">About & Photos Page</a>
+            <a class="btn secondary" href="https://www.sheltercatspod.com/" target="_blank" rel="noopener">Latest Highlights</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Primary navigation">
+      <button id="nav-listen" class="tab active" data-tab="listen">Listen</button>
+      <button id="nav-shop" class="tab" data-tab="shop">Shop</button>
+      <button id="nav-about" class="tab" data-tab="about">About</button>
+      <button id="nav-photos" class="tab" data-tab="photos">Photos</button>
+    </nav>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
