@@ -1,4 +1,4 @@
-/const RSS_URL = "https://anchor.fm/s/deafe450/podcast/rss";
+const RSS_URL = "https://anchor.fm/s/deafe450/podcast/rss";
 const episodeList = document.getElementById("episodeList");
 const episodeStatus = document.getElementById("episodeStatus");
 const audioPlayer = document.getElementById("audioPlayer");
