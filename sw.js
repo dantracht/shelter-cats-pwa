@@ -5,10 +5,8 @@ const SHELL_ASSETS = [
   "./styles.css",
   "./app.js",
   "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
+     "./593697050_1455207446419977_5212663792237658914_n.JPEG"
 ];
-
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
